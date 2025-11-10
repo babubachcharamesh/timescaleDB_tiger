@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Sensor Readings Webapp</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.1.2/css/buttons.bootstrap5.css">
+    <style>
+        body { padding: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="my-4">Recent Sensor Readings</h1>
+        <table id="readingsTable" class="table table-striped table-bordered" style="width:100%">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Time</th>
+                    <th>Temperature (°C)</th>
+                    <th>Humidity (%)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reading in readings %}
+                <tr>
+                    <td>{{ reading[0] }}</td>
+                    <td>{{ reading[1] }}</td>
+                    <td>{{ reading[2] }}</td>
+                    <td>{{ reading[3] }}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary edit-btn" data-bs-toggle="modal" data-bs-target="#editModal"
+                                data-id="{{ reading[0] }}" data-temp="{{ reading[2] }}" data-hum="{{ reading[3] }}">
+                            Edit
+                        </button>
+                        <form action="{{ url_for('delete_reading', reading_id=reading[0]) }}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-danger delete-btn">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if chart %}
+        <h2 class="my-4">Bar Chart of Sensor Readings</h2>
+        <img src="data:image/png;base64,{{ chart }}" alt="Bar Chart" class="img-fluid">
+        {% else %}
+        <p class="my-4">No data available for chart.</p>
+        {% endif %}
+
+        <h2 class="my-4">Add New Reading</h2>
+        <form action="/add" method="post" class="row g-3">
+            <div class="col-md-4">
+                <label for="temperature" class="form-label">Temperature (°C)</label>
+                <input type="number" step="0.1" class="form-control" id="temperature" name="temperature" required>
+            </div>
+            <div class="col-md-4">
+                <label for="humidity" class="form-label">Humidity (%)</label>
+                <input type="number" step="0.1" class="form-control" id="humidity" name="humidity" required>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Add</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">Edit Reading</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editForm" method="post">
+                    <div class="modal-body">
+                        <input type="hidden" id="editId" name="id">
+                        <div class="mb-3">
+                            <label for="editTemperature" class="form-label">Temperature (°C)</label>
+                            <input type="number" step="0.1" class="form-control" id="editTemperature" name="temperature" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editHumidity" class="form-label">Humidity (%)</label>
+                            <input type="number" step="0.1" class="form-control" id="editHumidity" name="humidity" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container for Flash Messages -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="toast align-items-center text-white bg-{{ category }}" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">{{ message }}</div>
+                            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.1.2/js/dataTables.buttons.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.1.2/js/buttons.bootstrap5.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.1.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.1.2/js/buttons.print.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.1.2/js/buttons.colVis.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            const table = $('#readingsTable').DataTable({
+                paging: true,
+                searching: true,
+                ordering: true,
+                responsive: true,
+                scrollX: true,
+                lengthMenu: [10, 25, 50, 100],
+                dom: 'Bfrtip',
+                buttons: ['colvis', 'copy', 'csv', 'excel', 'pdf', 'print'],
+                columnDefs: [{
+                    targets: 4,  // Actions column
+                    orderable: false,
+                    searchable: false
+                }]
+            });
+
+            // Populate edit modal
+            $('.edit-btn').on('click', function() {
+                const id = $(this).data('id');
+                const temp = $(this).data('temp');
+                const hum = $(this).data('hum');
+                $('#editId').val(id);
+                $('#editTemperature').val(temp);
+                $('#editHumidity').val(hum);
+                $('#editForm').attr('action', '/edit/' + id);
+            });
+
+            // Confirm delete
+            $('.delete-btn').on('click', function(e) {
+                if (!confirm('Are you sure you want to delete this reading?')) {
+                    e.preventDefault();
+                }
+            });
+
+            // Show toasts for flash messages
+            $('.toast').toast('show');
+        });
+    </script>
+</body>
+</html>
